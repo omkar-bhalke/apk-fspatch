@@ -1,0 +1,4 @@
+# patched output
+out/*.apk
+.fsp/
+patched-*.apk

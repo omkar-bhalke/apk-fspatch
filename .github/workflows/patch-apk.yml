@@ -1,0 +1,123 @@
+name: APK FLAG_SECURE Patcher
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK ka direct download link (khaali chhodo agar input/ folder me APK daala hai)"
+        required: false
+        default: ""
+      mode:
+        description: "Patch mode"
+        type: choice
+        options:
+          - both
+          - literal
+          - inject
+          - check
+        default: both
+  push:
+    paths:
+      - "input/**"
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install tools (apktool, zipalign, apksigner)
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools: $BT"
+          echo "$BT" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip python3 curl >/dev/null
+          mkdir -p "$HOME/bin"
+          curl -fsSL -o "$HOME/bin/apktool.jar" \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          printf '#!/bin/sh\nexec java -jar "$HOME/bin/apktool.jar" "$@"\n' > "$HOME/bin/apktool"
+          chmod +x "$HOME/bin/apktool"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          java -jar "$HOME/bin/apktool.jar" --version
+
+      - name: Fetch APK from URL
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          APK_URL: ${{ github.event.inputs.apk_url }}
+        run: |
+          mkdir -p input
+          if [ -n "$APK_URL" ]; then
+            echo "Downloading..."
+            curl -fL --retry 3 --retry-delay 5 -o "input/downloaded.apk" "$APK_URL"
+            ls -lh input/
+          else
+            echo "No URL given - input/ folder se APK use hoga"
+          fi
+
+      - name: Patch APK
+        id: patch
+        env:
+          MODE: ${{ github.event.inputs.mode || 'both' }}
+          FSPATCH_KS: ${{ github.workspace }}/keystore/fspatch.keystore
+        run: |
+          set -uo pipefail
+          shopt -s nullglob nocaseglob
+          files=(input/*.apk)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::input/ me koi .apk file nahi mili. APK upload karo ya URL do."
+            exit 1
+          fi
+          mkdir -p out
+          fail=0
+          for f in "${files[@]}"; do
+            echo "==================== $f ===================="
+            bash fspatch.sh "$f" "$MODE" || fail=$?
+            if [ "$fail" = "2" ]; then
+              echo "::warning::$f me FLAG_SECURE smali me nahi mila (native/packed ho sakta hai)"
+              fail=0
+            fi
+            if [ "$fail" != "0" ]; then
+              echo "::error::$f patch fail hua (exit $fail)"
+              exit 1
+            fi
+          done
+          mv -f patched-*.apk out/ 2>/dev/null || true
+          echo "---- RESULT ----"
+          ls -lh out/ || true
+          if [ -z "$(ls -A out 2>/dev/null)" ]; then
+            echo "::error::Koi patched APK generate nahi hua"
+            exit 1
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patched-apk-${{ github.run_number }}
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Create Release (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: patched-${{ github.run_number }}
+          name: "Patched APK #${{ github.run_number }}"
+          body: |
+            Auto-patched by **fspatch** (FLAG_SECURE removed).
+
+            Neeche se APK download karo aur install kar lo.
+            Signature badla hai - pehle purana app uninstall karna padega.
+          files: out/*.apk
+          make_latest: "true"
