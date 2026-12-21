@@ -123,9 +123,33 @@ footer a{color:#7aa7ff;text-decoration:none}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.35);
   border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* first-open gate: site khulte hi APK maango */
+#gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,10,18,.94);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:22px}
+#gate .gcard{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);
+  border-radius:22px;padding:26px 20px;text-align:center;cursor:pointer;
+  box-shadow:0 22px 70px rgba(0,0,0,.6)}
+#gate .gi{font-size:54px;line-height:1;margin-bottom:12px}
+#gate .gt{font-size:21px;font-weight:800;letter-spacing:-.3px;margin-bottom:8px}
+#gate .gs{font-size:13px;color:var(--dim);line-height:1.65}
+#gate .gs code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px}
+#gate .gbtn{display:inline-block;margin-top:18px;padding:13px 26px;border-radius:14px;
+  background:var(--acc);color:#08121f;font-weight:800;font-size:15px}
+#gate .gskip{display:block;margin-top:14px;font-size:11.5px;color:#5f6c85;text-decoration:underline}
+#gate.hide{display:none}
 </style>
 </head>
 <body>
+<!-- site khulte hi APK maango -->
+<div id="gate">
+  <div class="gcard">
+    <div class="gi">📦</div>
+    <div class="gt">APK choose karo</div>
+    <div class="gs">Tap karo &rarr; file picker khulega.<br>APK <code>apk/</code> folder me save hoga aur patch khud shuru ho jayega.</div>
+    <div class="gbtn">📱 APK chuno</div>
+    <span class="gskip">abhi nahi &mdash; pehle site dekhni hai</span>
+  </div>
+</div>
 <div class="wrap">
 
   <header>
@@ -364,6 +388,7 @@ fileInput.addEventListener("change", e => {
 
 function pick(f){
   if (!/\.apk$/i.test(f.name)){ alert("Sirf .apk file chalti hai bhai"); return; }
+  const g = document.getElementById("gate"); if (g) g.classList.add("hide");
   state.file = f;
   const info = $("fileInfo");
   info.style.display = "block";
@@ -676,9 +701,18 @@ loadCfg();
 setConn(!!state.token, state.token ? "connected · " + state.owner + "/" + state.repo : "ready · token ek baar");
 loadPatched();
 
-// site khulte hi APK maango
+// site khulte hi APK maango — auto-click browsers block karte hain, isliye tap gate
+const gateEl = $("gate");
+if (gateEl){
+  gateEl.addEventListener("click", e => {
+    const skip = e.target && e.target.classList && e.target.classList.contains("gskip");
+    gateEl.classList.add("hide");
+    if (!skip){ try { fileInput.click(); } catch(err){} }
+  });
+}
 window.addEventListener("load", () => {
-  setTimeout(() => { try { fileInput.click(); } catch(e){} }, 500);
+  try { fileInput.click(); } catch(e){}
+  setTimeout(() => { if (state.file) gateEl && gateEl.classList.add("hide"); }, 700);
 });
 
 })();
