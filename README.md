@@ -86,19 +86,28 @@ Browser ke `localStorage` me rehta hai, kisi server par nahi jata.
 
 ---
 
-## 📱 Use kaise kare
+## 📱 Use kaise kare (token ki zaroorat nahi)
 
-1. Site kholo → token daal ke **Connect**
-2. APK drop karo (`.apk` file)
-3. Mode chuno:
-   | Mode | Kya karta hai |
-   |---|---|
-   | `both` | literal + inject — **recommended** |
-   | `literal` | sirf constants / FLAG_SECURE value badalta hai |
-   | `inject` | Activity `onCreate`/`onResume` me hook |
-   | `check` | dry run — sirf report, APK nahi banta |
-4. **🚀 Patch karo** dabao → 3–8 min
-5. **Patched APKs** list me naya APK → **⬇ Download**
+1. Site kholo → **📤 GitHub par APK daalo** button
+2. APK drag karo → **Commit changes**
+3. ~5 min wait (Actions tab me live dikhega)
+4. Site par **Patched APKs** list → **⬇ Download**
+
+Patched APK seedha **isi repo** ke `patched/` folder me save hota hai:
+```
+https://omkar-bhalke.github.io/apk-fspatch/patched/<name>-<timestamp>.apk
+```
+
+### Mode kaise chuno
+
+Actions tab → *APK FLAG_SECURE Patcher* → **Run workflow**:
+
+| Mode | Kya karta hai |
+|---|---|
+| `both` | literal + inject — **recommended** |
+| `literal` | sirf constants / FLAG_SECURE value badalta hai |
+| `inject` | Activity `onCreate`/`onResume` me hook |
+| `check` | dry run — sirf report, APK nahi banta |
 
 ### Manual (UI ke bina)
 

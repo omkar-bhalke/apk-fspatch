@@ -117,9 +117,27 @@
     </div>
   </header>
 
-  <!-- STEP 1 -->
+  <!-- STEP 1 (no token) -->
+  <div class="card">
+    <h2><span class="n">1</span> APK upload karo <span class="badge ok">Token nahi chahiye</span></h2>
+    <p class="hint">
+      Button dabao → GitHub ka upload page khulega → APK drag karke <b>Commit changes</b> dabao.
+      Workflow khud chal jayega aur patched APK <b>isi repo ke <code>patched/</code> folder</b> me save ho jayega.
+    </p>
+    <div class="btnrow" style="margin-top:6px">
+      <button id="ghUploadBtn">📤 GitHub par APK daalo</button>
+      <button class="ghost" id="ghPatchedBtn">📁 patched/ folder kholo</button>
+      <button class="ghost" id="ghActionsBtn">⚙️ Actions / logs</button>
+    </div>
+    <div class="okbox" id="howbox" style="display:block;background:rgba(79,140,255,.1);border-color:rgba(79,140,255,.3);color:#b9cdf5">
+      <b>Steps:</b> 1) APK chuno → 2) <b>Commit changes</b> → 3) ~5 min wait → 4) neeche list me ⬇ Download.
+      Uploaded APK patch hone ke baad <code>input/</code> se auto delete ho jata hai, sirf patched APK rehta hai.
+    </div>
+  </div>
+
+  <!-- STEP 2 (optional token) -->
   <div class="card" id="setupCard">
-    <h2><span class="n">1</span> Connect your GitHub repo</h2>
+    <h2><span class="n">2</span> Connect your GitHub repo <span class="badge off">optional</span></h2>
     <p class="hint">
       Ek baar token daalo, browser me save ho jayega. Token banane ka tarika niche diya hai.
     </p>
@@ -156,7 +174,7 @@
 
   <!-- STEP 2 -->
   <div class="card">
-    <h2><span class="n">2</span> APK upload karo</h2>
+    <h2><span class="n">3</span> Ya yahan se upload karo</h2>
     <p class="hint">Purana / original APK chuno. 100 MB tak chalega (bade file release se milega).</p>
 
     <div id="drop">
@@ -187,7 +205,7 @@
 
   <!-- STEP 3 -->
   <div class="card">
-    <h2><span class="n">3</span> Patched APKs <span class="badge" id="count">0</span></h2>
+    <h2><span class="n">4</span> Patched APKs <span class="badge" id="count">0</span></h2>
     <p class="hint" style="margin-bottom:0">Ye sab <code>patched/</code> folder me save hote hain — link kabhi bhi khulega.</p>
     <div class="list" id="list">
       <div class="empty">Abhi koi patched APK nahi hai.<br>Upar se APK upload karke patch karo 👆</div>
@@ -527,6 +545,15 @@
   });
   $("startBtn").addEventListener("click", start);
   $("refreshBtn").addEventListener("click", () => { log("List refresh...", "i"); loadPatched(); });
+  const repoUrl = () => {
+    const o = state.owner || $("owner").value.trim() || "omkar-bhalke";
+    const r = state.repo || "apk-fspatch";
+    return "https://github.com/" + o + "/" + r;
+  };
+  $("ghUploadBtn").addEventListener("click", () => window.open(repoUrl() + "/upload/main/input", "_blank", "noopener"));
+  $("ghPatchedBtn").addEventListener("click", () => window.open(repoUrl() + "/tree/main/patched", "_blank", "noopener"));
+  $("ghActionsBtn").addEventListener("click", () => window.open(repoUrl() + "/actions", "_blank", "noopener"));
+
   $("actionsBtn").addEventListener("click", () => {
     const o = state.owner || $("owner").value.trim();
     const r = state.repo || "apk-fspatch";
