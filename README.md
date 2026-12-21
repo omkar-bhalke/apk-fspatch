@@ -1,99 +1,149 @@
-# APK FLAG_SECURE Patcher (GitHub Actions)
+# 🔓 APK FLAG_SECURE Patcher
 
-Kisi bhi APK ka screenshot / screen-record block (FLAG_SECURE) hatane wala **universal patcher**.
-Sab kuch GitHub ke server par chalta hai — phone par kuch install nahi karna, na root, na Termux.
+Kisi bhi APK ka **screenshot / screen-recording block** (`FLAG_SECURE`) hatao — **bina PC, bina root**.
+APK upload karo → GitHub Actions patch karega → **signed, install-ready APK** wapas milega.
 
-APK daalo → workflow khud patch karega → **naya signed APK** download link mil jayega.
-
----
-
-## Kaise use kare (sabse easy — 3 steps)
-
-### Tarika A: upload karke (recommended)
-
-1. Repo kholo → **`input`** folder me jao
-2. **Add file → Upload files** → apna APK drag/drop karke **Commit changes**
-3. ~2-4 minute wait karo → **Releases** section kholo → wahan se patched APK download karo
-
-Bas. Har baar naya APK chahiye to `input/` me naya file daal do (purana delete kar dena).
-
-### Tarika B: link se
-
-1. **Actions** tab → `APK FLAG_SECURE Patcher` → **Run workflow**
-2. `apk_url` me APK ka direct download link paste karo → Run
-3. Release me result aa jayega
-
-### Sirf check karna hai (patch nahi)
-
-Run workflow me `mode = check` chuno. Batayega kitne FLAG_SECURE hits mile — kuch change nahi karega.
+> **Live site:** https://omkar-bhalke.github.io/apk-fspatch/
 
 ---
 
-## Direct download link
-
-Har run ke baad ek **Release** banti hai:
+## 🚀 Kaise kaam karta hai
 
 ```
-https://github.com/<username>/apk-fspatch/releases/latest
+Browser (index.html)                GitHub Actions                 Download
+─────────────────────            ──────────────────────        ──────────────
+APK upload  ──────────────►  Inbox release asset
+                                    │
+                             workflow trigger
+                                    │
+                          apktool d → smali patch
+                                    │
+                          apktool b → zipalign
+                                    │
+                          apksigner (v1+v2+v3)
+                                    │
+                     patched/ folder me commit  ──────────►  Pages se direct
+                     Release bhi ban jati hai                download link
 ```
 
-Yahi link phone par kholo, APK tap karke install kar lo.
-
-## Install karte waqt
-
-- Signature naya hai (apna debug key) → **pehle purana app uninstall** karna padega
-- Data bachana hai? → **MT Manager** se "APK sign kar ke install" ya LSPatch route use karo
-- Banking / signature-verify wali app patched build refuse kar sakti hai — wahan ye tool kaam nahi karega
+Sab kuch **GitHub par hi** chalta hai — tumhara phone sirf upload aur download karta hai.
+Koi server, koi PC, koi root nahi.
 
 ---
 
-## Kaise kaam karta hai
-
-`fspatch.sh` ye 4 tarike se dhundhta hai:
-
-| Engine | Kya karta hai |
-|---|---|
-| **literal** | `const/16 vX, 0x2000` → `const/16 vX, 0x0` (FLAG_SECURE constant hatao) |
-| **field** | `FLAG_SECURE` field reference wali instruction nop kar deta hai |
-| **setSecure** | `setSecure(...)` calls neutralize |
-| **inject** | `Activity.onCreate/onResume` me `window.clearFlags(FLAG_SECURE)` inject karta hai (agar app khud set karti hai) |
-
-Resources ko touch nahi karta (`apktool d -r`) — sirf DEX/smali rebuild hota hai, isliye
-resource-build wale 90% failures avoid ho jate hain.
-
-Fir: `zipalign -p 4` → `apksigner` **v1 + v2 + v3**.
-
----
-
-## Kab kaam NAHI karega
-
-- **Native .so block** — kuch app C++ side se screenshot rokte hain → smali me 0 hits → LSPatch + FLAG_SECURE remover module chahiye
-- **Packed APK** (360 jiagu, libshell, DexHelper) — code runtime par decrypt hota hai, static patch fail
-- **Signature verification** (banking, PairIP games) — repack ke baad app khud refuse karegi
-
----
-
-## Files
+## 📁 Folder structure
 
 ```
-fspatch.sh                      # main patcher
-.github/workflows/patch-apk.yml # GitHub Actions
-input/                          # yahan APK daalo
-out/                            # patched output (auto)
-keystore/fspatch.keystore       # signing key (pass: android, alias: fspatch)
+apk-fspatch/
+├── index.html                  ← GitHub Pages UI (upload + list)
+├── fspatch.sh                  ← asli patcher (apktool + python + apksigner)
+├── keystore/fspatch.keystore   ← signing key (password: android (alias: fspatch))
+├── input/                      ← upload ka temporary inbox (auto clean)
+├── patched/                    ← ✅ SAARE PATCHED APK YAHAN SAVE HOTE HAIN
+│   └── manifest.json           ← list (site isi ko padhta hai)
+├── out/                        ← build ke waqt ka temp folder
+└── .github/workflows/
+    └── patch-apk.yml           ← GitHub Actions workflow
 ```
+
+**Har naya patched APK** `patched/` me aata hai naam se:
+```
+<original-name>-<YYYYMMDD-HHMMSS>.apk
+```
+Purane APK delete nahi hote — sab **accumulate** hote hain, `manifest.json` me list badhti rehti hai (max 100 entries).
 
 ---
 
-## Local / Termux par chalana
+## ⚙️ Setup (ek baar)
+
+### 1. Pages on karo
+
+Repo → **Settings → Pages** → Source: `Deploy from a branch` → Branch: **main** / **/(root)** → **Save**
+
+Ya ek command se:
 
 ```bash
-pkg update && pkg install -y apktool openjdk-17 python apksigner zipalign
-
-bash fspatch.sh app.apk            # full patch
-bash fspatch.sh app.apk check      # sirf report
-bash fspatch.sh app.apk literal    # sirf constant patch
-bash fspatch.sh app.apk inject     # sirf hook inject
+bash setup-pages.sh <GITHUB_TOKEN>
 ```
 
-Output: `patched-app.apk` (signed, install ready)
+1–2 minute me site live: `https://<username>.github.io/apk-fspatch/`
+
+### 2. Token banao (site ke liye)
+
+[github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new)
+
+| Setting | Value |
+|---|---|
+| Repository access | Only select repositories → `apk-fspatch` |
+| **Contents** | **Read and write** (APK upload + patched save) |
+| **Actions** | **Read and write** (workflow run) |
+| Expiration | 90 days |
+
+Token site ke Step 1 me paste karo → **Connect & Save**.
+Browser ke `localStorage` me rehta hai, kisi server par nahi jata.
+
+> ⚠️ Token = password. Kisi ko na do. Kaam khatam → revoke kar do.
+
+---
+
+## 📱 Use kaise kare
+
+1. Site kholo → token daal ke **Connect**
+2. APK drop karo (`.apk` file)
+3. Mode chuno:
+   | Mode | Kya karta hai |
+   |---|---|
+   | `both` | literal + inject — **recommended** |
+   | `literal` | sirf constants / FLAG_SECURE value badalta hai |
+   | `inject` | Activity `onCreate`/`onResume` me hook |
+   | `check` | dry run — sirf report, APK nahi banta |
+4. **🚀 Patch karo** dabao → 3–8 min
+5. **Patched APKs** list me naya APK → **⬇ Download**
+
+### Manual (UI ke bina)
+
+```bash
+# Actions tab → "APK FLAG_SECURE Patcher" → Run workflow
+#   apk_url = koi bhi direct APK link
+#   mode    = both
+```
+
+Ya APK ko `input/` folder me commit karo — push trigger khud chalu ho jayega.
+
+---
+
+## ⚠️ Zaroori baatein
+
+- **Signature badal jata hai** → pehle purana app uninstall karo, ya MT Manager se **Replace** karo.
+- **Data bachana hai?** → LSPatch + FLAG_SECURE remover module use karo (original signature rehta hai).
+- **Packed APKs** (360 jiagu / libshell / DexHelper / libmobisec) → smali patch kaam nahi karega, script warning de dega.
+- **95 MB se bada APK** → git folder me nahi jayega, sirf **Releases** me milega (link list me aa jayega).
+- Sirf **apne app** ya jispar tumhe permission ho usi par use karo.
+
+---
+
+## 🔧 Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Token check fail` | Naya token — **Contents: Read and write** + **Actions: Read and write** |
+| `input/ me koi .apk nahi mila` | APK upload hua hi nahi, dobara try karo |
+| Build fail — `apktool b` error | APK packed/obfuscated hai — LSPatch route lo |
+| `FLAG_SECURE nahi mila` | App native code (NDK) se flag set karti hai — smali me nahi milega |
+| List khali hai | Pages on nahi hai — Settings → Pages dekho |
+| `App not installed` | Purana app uninstall karo (signature mismatch) |
+
+---
+
+## 🧪 Local test (Termux)
+
+```bash
+pkg install -y apktool openjdk-17 python apksigner zipalign
+bash fspatch.sh app.apk both
+```
+
+---
+
+## 📄 License
+
+MIT — apne risk par use karo.

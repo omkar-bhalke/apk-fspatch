@@ -1,4 +1,6 @@
-# patched output
+# patched ka temp output
 out/*.apk
 .fsp/
 patched-*.apk
+# input/ me sirf .gitkeep rahe (uploaded APK workflow ke baad delete ho jata hai)
+input/*.apk
