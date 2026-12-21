@@ -539,6 +539,7 @@ async function start(){
     let run;
     if (up.kind === "asset"){
       log("patch shuru kar raha hoon (apk/ folder me save hoga)...");
+      step("patch", "on");
       run = await dispatch(up.apiUrl, name, mode);
     } else {
       log("push se workflow chalega — 12s wait...");
