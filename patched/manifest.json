@@ -1,15 +1,5 @@
 [
   {
-    "name": "patched-test-fdroid-20261221-065100.apk",
-    "file": "patched-test-fdroid-20261221-065100.apk",
-    "size": 13019910,
-    "time": "2026-12-21T06:51:00Z",
-    "mode": "both",
-    "run": "https://github.com/omkar-bhalke/apk-fspatch/actions/runs/50746146113",
-    "src": "test-fdroid.apk",
-    "src_size": 12774751
-  },
-  {
     "name": "patched-calculator_50-20261221-064005.apk",
     "file": "patched-calculator_50-20261221-064005.apk",
     "size": 6752874,
