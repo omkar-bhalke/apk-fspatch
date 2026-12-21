@@ -5,11 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: "APK ka direct download URL (api.github.com asset URL bhi chalega). Khaali chhodo agar input/ folder me APK hai."
+        description: "APK ka direct download URL (site se aata hai)"
         required: false
         default: ""
       apk_name:
-        description: "APK ka naam (optional, output file ka base)"
+        description: "APK ka naam (apk/ folder me isi naam se save hoga)"
         required: false
         default: ""
       mode:
@@ -22,7 +22,7 @@ on:
           - check
         default: both
       run_label:
-        description: "Label (web UI se aata hai, optional)"
+        description: "Label (web UI se, optional)"
         required: false
         default: ""
   push:
@@ -75,45 +75,52 @@ jobs:
           java -jar "$HOME/bin/apktool.jar" --version
           apksigner --version || true
 
-      # -------------------------------------------------------------- fetch
-      - name: Fetch APK
+      # -------------------------------------------- fetch : apk/ folder me
+      - name: Fetch APK into apk/
         id: fetch
         env:
           APK_URL: ${{ github.event.inputs.apk_url }}
           APK_NAME: ${{ github.event.inputs.apk_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mkdir -p input
+          mkdir -p apk input
           shopt -s nullglob nocaseglob
 
           if [ -n "${APK_URL:-}" ]; then
-            NAME="${APK_NAME:-downloaded}"
-            NAME=$(printf '%s' "$NAME" | sed 's/[^A-Za-z0-9._-]/_/g')
-            case "$NAME" in
-              *.apk) : ;;
-              *) NAME="$NAME.apk" ;;
-            esac
-            echo "Downloading: $APK_URL"
+            NAME=$(printf '%s' "${APK_NAME:-}" | sed 's/[^A-Za-z0-9._-]/_/g')
+            [ -n "$NAME" ] || NAME="uploaded-$(date -u +%Y%m%d-%H%M%S)"
+            case "$NAME" in *.apk) : ;; *) NAME="$NAME.apk" ;; esac
+            TARGET="apk/$(basename "$NAME")"
+            echo "Download: $APK_URL"
+            echo "     ->  $TARGET"
             if printf '%s' "$APK_URL" | grep -q '^https://api\.github\.com/repos/'; then
-              # private/public release asset -> gh handles auth + redirect
-              gh api "${APK_URL#https://api.github.com/}" -H "Accept: application/octet-stream" > "input/$NAME"
+              gh api "${APK_URL#https://api.github.com/}" -H "Accept: application/octet-stream" > "$TARGET"
             else
-              curl -fL --retry 3 --retry-delay 5 --max-time 1800 -o "input/$NAME" "$APK_URL"
+              curl -fL --retry 3 --retry-delay 5 --max-time 1800 -o "$TARGET" "$APK_URL"
             fi
-            ls -lh input/
           else
-            echo "No URL given - input/ folder ka APK use hoga"
+            # manual / token-free path: input/ me APK daala gaya hai
+            files=(input/*.apk)
+            if [ ${#files[@]} -eq 0 ]; then
+              echo "::error::Koi APK nahi mila (na URL, na input/ folder me)."
+              exit 1
+            fi
+            SRC="${files[0]}"
+            NAME=$(basename "$SRC" | sed 's/[^A-Za-z0-9._-]/_/g')
+            mkdir -p apk
+            mv -f "$SRC" "apk/$NAME"
+            TARGET="apk/$NAME"
+            echo "input/ se apk/ me move: $NAME"
           fi
 
-          shopt -s nullglob nocaseglob
-          files=(input/*.apk)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::input/ me koi .apk nahi mila. APK upload karo ya URL do."
+          if [ ! -s "$TARGET" ]; then
+            echo "::error::APK download fail hua / file khaali hai"
             exit 1
           fi
-          printf 'FOUND=%s\n' "${#files[@]}" >> "$GITHUB_ENV"
+          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
+          echo "APKNAME=$(basename "$TARGET")" >> "$GITHUB_ENV"
+          ls -lh apk/
 
       # -------------------------------------------------------------- patch
       - name: Patch APK
@@ -123,23 +130,21 @@ jobs:
           FSPATCH_KS: ${{ github.workspace }}/keystore/fspatch.keystore
         run: |
           set -uo pipefail
-          shopt -s nullglob nocaseglob
           mkdir -p out
           rm -f out/*.apk 2>/dev/null || true
 
-          for f in input/*.apk; do
-            echo "==================== $f ===================="
+          echo "==================== $TARGET (mode=$MODE) ===================="
+          fail=0
+          bash fspatch.sh "$TARGET" "$MODE" || fail=$?
+
+          if [ "$fail" = "2" ]; then
+            echo "::warning::FLAG_SECURE smali me nahi mila (native / packed ho sakta hai) — LSPatch route dekho"
             fail=0
-            bash fspatch.sh "$f" "$MODE" || fail=$?
-            if [ "$fail" = "2" ]; then
-              echo "::warning::$f me FLAG_SECURE smali me nahi mila (native / packed ho sakta hai)"
-              fail=0
-            fi
-            if [ "$fail" != "0" ]; then
-              echo "::error::$f patch fail hua (exit $fail)"
-              exit 1
-            fi
-          done
+          fi
+          if [ "$fail" != "0" ]; then
+            echo "::error::patch fail hua (exit $fail)"
+            exit 1
+          fi
 
           mv -f patched-*.apk out/ 2>/dev/null || true
           echo "---- RESULT ----"
@@ -158,8 +163,8 @@ jobs:
           fi
           echo "HAS_APK=1" >> "$GITHUB_ENV"
 
-      # ------------------------------------------------------ save to folder
-      - name: Save patched APK into patched/ folder
+      # ------------------------------------------ save patched into patched/
+      - name: Save patched APK (patched/ + manifest)
         id: save
         if: env.HAS_APK == '1'
         env:
@@ -170,6 +175,8 @@ jobs:
           mkdir -p patched
           TS=$(date -u +%Y%m%d-%H%M%S)
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          SRC_NAME=$(basename "$TARGET")
+          SRC_SIZE=$(stat -c %s "$TARGET" 2>/dev/null || echo 0)
           : > /tmp/new_entries.jsonl
 
           for f in out/*.apk; do
@@ -179,27 +186,23 @@ jobs:
             size=$(stat -c %s "$f")
             echo "-> $newname ($size bytes)"
 
-            # 100MB git hard limit -> sirf release ke liye rakho
             if [ "$size" -gt 95000000 ]; then
-              echo "::warning::$newname 95MB se bada hai - git folder me nahi, sirf Release me milega"
-              cp -f "$f" "/tmp/big-$newname"
-              printf '{"name":"%s","file":"","size":%s,"time":"%s","mode":"%s","run":"%s"}\n' \
-                "$newname" "$size" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" "$RUN_URL" >> /tmp/new_entries.jsonl
+              echo "::warning::$newname 95MB se bada hai - git folder me nahi, Release me milega"
+              printf '{"name":"%s","file":"","size":%s,"time":"%s","mode":"%s","run":"%s","src":"%s"}\n' \
+                "$newname" "$size" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" "$RUN_URL" "$SRC_NAME" >> /tmp/new_entries.jsonl
               continue
             fi
 
             cp -f "$f" "patched/$newname"
-            printf '{"name":"%s","file":"%s","size":%s,"time":"%s","mode":"%s","run":"%s"}\n' \
-              "$newname" "$newname" "$size" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" "$RUN_URL" >> /tmp/new_entries.jsonl
+            printf '{"name":"%s","file":"%s","size":%s,"time":"%s","mode":"%s","run":"%s","src":"%s","src_size":%s}\n' \
+              "$newname" "$newname" "$size" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MODE" "$RUN_URL" "$SRC_NAME" "$SRC_SIZE" >> /tmp/new_entries.jsonl
           done
 
-          # manifest (newest first, max 100)
           python3 - <<'PY'
           import json, os
           entries = []
-          p = "/tmp/new_entries.jsonl"
-          if os.path.exists(p):
-              for ln in open(p):
+          if os.path.exists("/tmp/new_entries.jsonl"):
+              for ln in open("/tmp/new_entries.jsonl"):
                   ln = ln.strip()
                   if ln:
                       entries.append(json.loads(ln))
@@ -213,45 +216,52 @@ jobs:
           if not isinstance(old, list):
               old = []
           merged = (entries + old)[:100]
-          os.makedirs("patched", exist_ok=True)
           json.dump(merged, open(mpath, "w"), indent=2, ensure_ascii=False)
           print("manifest entries:", len(merged))
           PY
 
-          echo "ALL_APKS<<EOF" >> "$GITHUB_ENV"
-          ls -1 out/*.apk >> "$GITHUB_ENV" || true
-          echo "EOF" >> "$GITHUB_ENV"
-
-      # ------------------------------------------------------------- commit
-      - name: Commit patched/ folder
-        if: env.HAS_APK == '1'
+      # --------------------------------------------- apk/ size guard + commit
+      - name: Commit apk/ + patched/ folders
+        if: always()
         run: |
           set -uo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # input/ se uploaded APK hatao (repo clean rakhne ke liye)
+          SAVED=0
+          if [ -n "${TARGET:-}" ] && [ -f "$TARGET" ]; then
+            SZ=$(stat -c %s "$TARGET")
+            if [ "$SZ" -gt 95000000 ]; then
+              echo "::warning::Original APK 95MB se bada - apk/ folder me commit nahi, release me rahega"
+              rm -f "$TARGET"
+            else
+              SAVED=1
+            fi
+          fi
+
           shopt -s nullglob
           rm -f input/*.apk 2>/dev/null || true
-          git add -A patched input 2>/dev/null || true
+          git add -A apk patched input 2>/dev/null || true
 
-          if git diff --cached --quiet; then
-            echo "Kuch commit karne ko nahi hai (check mode?)"
-            exit 0
+          if ! git diff --cached --quiet; then
+            git commit -m "patched: $(basename "${TARGET:-upload}" .apk) #${{ github.run_number }} (${{ github.event.inputs.mode || 'both' }})" || true
           fi
-          git commit -m "patched: APK #${{ github.run_number }} (${{ github.event.inputs.mode || 'both' }})" || true
 
+          PUSHED=0
           for i in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "PUSH_OK"
-              exit 0
-            fi
+            if git push origin HEAD:main; then PUSHED=1; break; fi
             echo "push retry $i..."
             git pull --rebase --autostash origin main || true
             sleep 4
           done
-          echo "::warning::patched/ push fail - artifact/release se download karo"
-          exit 0
+
+          if [ "$PUSHED" = "1" ] && [ "$SAVED" = "1" ] && git ls-files --error-unmatch "$TARGET" >/dev/null 2>&1; then
+            echo "APK_IN_REPO=1" >> "$GITHUB_ENV"
+            echo "Original apk/ folder me save ✅ : $TARGET"
+          else
+            echo "APK_IN_REPO=0" >> "$GITHUB_ENV"
+            echo "::warning::Original apk/ me save nahi hua (bada file ya push fail)"
+          fi
 
       # ------------------------------------------------------------ release
       - name: Create Release (direct download)
@@ -266,7 +276,7 @@ jobs:
             **Download** → neeche APK file → install.
             Signature badla hai, isliye pehle purana app uninstall karna padega (ya MT Manager se "Replace").
 
-            Pages folder: [`patched/`](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/)
+            Site: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           files: out/*.apk
           make_latest: "true"
         continue-on-error: true
@@ -279,6 +289,10 @@ jobs:
           APK_URL: ${{ github.event.inputs.apk_url }}
         run: |
           set +e
+          if [ "${APK_IN_REPO:-1}" != "1" ]; then
+            echo "Original apk/ folder me save nahi hua - inbox release rakha ja raha hai"
+            exit 0
+          fi
           ASSET_ID=$(printf '%s' "${APK_URL:-}" | sed -n 's#.*/releases/assets/\([0-9]\{1,\}\).*#\1#p')
           [ -z "$ASSET_ID" ] && exit 0
           REL_ID=$(gh api "repos/${{ github.repository }}/releases?per_page=100" \
@@ -296,10 +310,9 @@ jobs:
           {
             echo "### APK FLAG_SECURE Patcher"
             echo ""
+            echo "- Source: \`${APKNAME:-?}\`"
             echo "- Mode: \`${{ github.event.inputs.mode || 'both' }}\`"
             echo "- Result: **${{ job.status }}**"
-            echo "- Patched folder: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
             echo ""
-            echo "#### Files"
-            ls -lh out/ 2>/dev/null || echo "_no output_"
+            echo "Original: \`apk/\` · Patched: \`patched/\`"
           } >> "$GITHUB_STEP_SUMMARY"

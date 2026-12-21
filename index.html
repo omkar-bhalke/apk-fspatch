@@ -3,105 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>APK FLAG_SECURE Patcher — Upload → Auto Patch → Download</title>
-<meta name="description" content="Kisi bhi APK ka screenshot/recording block (FLAG_SECURE) hatаo. APK upload karo, GitHub Actions patch karke signed APK wapas dega.">
-<meta name="theme-color" content="#0b0f19">
+<title>APK FLAG_SECURE Patcher</title>
+<meta name="description" content="APK daalo — screenshot / recording block (FLAG_SECURE) hatao. Auto patch, signed APK wapas.">
+<meta name="theme-color" content="#080b14">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔓</text></svg>">
 <style>
-  :root{
-    --bg:#080b12; --bg2:#0d1220; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
-    --txt:#e8edf7; --muted:#8b97ad; --acc:#4f8cff; --acc2:#7c5cff; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
-    --r:18px;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  body{
-    background:
-      radial-gradient(900px 500px at 12% -10%, rgba(79,140,255,.22), transparent 60%),
-      radial-gradient(800px 500px at 92% 0%, rgba(124,92,255,.18), transparent 55%),
-      var(--bg);
-    color:var(--txt);
-    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Devanagari",sans-serif;
-    min-height:100vh; padding:22px 16px 60px;
-  }
-  .wrap{max-width:920px;margin:0 auto}
-  header{text-align:center;margin:8px 0 26px}
-  .logo{font-size:44px;line-height:1;filter:drop-shadow(0 8px 24px rgba(79,140,255,.5))}
-  h1{font-size:26px;margin:10px 0 6px;letter-spacing:-.4px}
-  h1 span{background:linear-gradient(92deg,#7cb0ff,#b79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{color:var(--muted);font-size:13.5px;margin:0}
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-    padding:18px;margin-bottom:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  }
-  .card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
-  .card h2 .n{
-    width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
-    background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;flex:0 0 auto;
-  }
-  .hint{color:var(--muted);font-size:12.5px;margin:0 0 12px}
-  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;font-weight:600;letter-spacing:.2px}
-  input[type=text],input[type=password],select{
-    width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
-    background:rgba(0,0,0,.35);color:var(--txt);font-size:14px;outline:none;font-family:inherit;
-  }
-  input:focus,select:focus{border-color:rgba(79,140,255,.7);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media(max-width:560px){.row{grid-template-columns:1fr}}
-  button{
-    font-family:inherit;font-size:14px;font-weight:600;border:0;border-radius:12px;padding:12px 18px;
-    cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));
-    box-shadow:0 10px 24px -10px rgba(79,140,255,.9);transition:transform .12s,opacity .12s;
-  }
-  button:active{transform:scale(.985)}
-  button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-  button.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);box-shadow:none;color:var(--txt);font-weight:500}
-  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-  #drop{
-    border:2px dashed rgba(255,255,255,.16);border-radius:14px;padding:28px 16px;text-align:center;
-    cursor:pointer;transition:.18s;background:rgba(255,255,255,.015);
-  }
-  #drop:hover,#drop.over{border-color:rgba(79,140,255,.75);background:rgba(79,140,255,.08)}
-  #drop .ico{font-size:32px;display:block;margin-bottom:8px}
-  #drop b{font-size:14.5px}
-  #drop small{display:block;color:var(--muted);margin-top:5px;font-size:12px}
-  #fileInfo{display:none;margin-top:12px;padding:11px 13px;border-radius:11px;background:rgba(34,197,94,.1);
-    border:1px solid rgba(34,197,94,.28);font-size:13px;word-break:break-all}
-  #log{display:none;margin-top:14px;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;
-    padding:12px 14px;font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-  .lg-i{color:#9fb6d8}.lg-ok{color:#5ee08a}.lg-w{color:#ffc861}.lg-e{color:#ff8a8a}
-  .list{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-  .item{
-    display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;
-    background:rgba(255,255,255,.035);border:1px solid var(--line);transition:.15s;
-  }
-  .item:hover{background:rgba(255,255,255,.07);border-color:rgba(79,140,255,.4)}
-  .item .apkico{font-size:22px;flex:0 0 auto}
-  .item .meta{flex:1;min-width:0}
-  .item .nm{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .dt{font-size:11.5px;color:var(--muted);margin-top:2px}
-  .item a.dl{
-    flex:0 0 auto;text-decoration:none;font-size:12.5px;font-weight:700;color:#fff;padding:9px 14px;border-radius:10px;
-    background:linear-gradient(135deg,#1f9d55,#16a34a);box-shadow:0 8px 18px -10px #16a34a;
-  }
-  .empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 10px;line-height:1.8}
-  .badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(79,140,255,.16);
-    border:1px solid rgba(79,140,255,.35);color:#9fc0ff;font-weight:600}
-  .badge.ok{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.4);color:#6ee7a0}
-  .badge.off{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.38);color:#fbbf5c}
-  .warn{
-    border-radius:14px;padding:13px 15px;font-size:12.5px;line-height:1.75;
-    background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);color:#f4d19a;
-  }
-  .warn b{color:#ffd88a}
-  footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:26px;line-height:2}
-  footer a{color:#7aa7ff;text-decoration:none}
-  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);
-    border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  .okbox{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#8ef0b4;
-    padding:11px 13px;border-radius:11px;font-size:12.5px;margin-top:12px;display:none;word-break:break-all}
-  a{color:#7aa7ff}
+:root{
+  --bg:#080b14; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.10);
+  --txt:#e9eef8; --dim:#8f9cb4; --acc:#4f8cff; --ok:#2bd67b; --warn:#ffb43a; --err:#ff5d5d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 520px at 92% -8%, rgba(79,140,255,.20), transparent 60%),
+    radial-gradient(700px 420px at -10% 0%, rgba(43,214,123,.12), transparent 55%),
+    var(--bg);
+  color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+  padding:20px 14px 44px;
+}
+.wrap{max-width:620px;margin:0 auto}
+
+header{text-align:center;margin-bottom:18px}
+.logo{font-size:40px;line-height:1}
+h1{font-size:22px;margin:8px 0 6px;letter-spacing:-.3px}
+h1 span{color:var(--acc)}
+.sub{color:var(--dim);font-size:13.5px;line-height:1.55;margin:0}
+.badge{display:inline-block;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:600;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);margin-top:12px}
+.badge.ok{color:#0b1220;background:var(--ok);border-color:transparent}
+.badge.err{color:#fff;background:var(--err);border-color:transparent}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;
+  backdrop-filter:blur(8px)}
+
+/* ---------------- main drop ---------------- */
+.drop{
+  border:2px dashed rgba(79,140,255,.45);border-radius:16px;
+  padding:34px 16px;text-align:center;cursor:pointer;
+  background:linear-gradient(180deg, rgba(79,140,255,.10), rgba(79,140,255,.02));
+  transition:.18s ease;
+}
+.drop:hover,.drop.over{border-color:var(--acc);background:rgba(79,140,255,.18);transform:translateY(-1px)}
+.drop .ico{font-size:44px;line-height:1;margin-bottom:10px;display:block}
+.drop .big{font-size:19px;font-weight:700;margin-bottom:6px}
+.drop .small{font-size:12.5px;color:var(--dim);line-height:1.5}
+
+.fileinfo{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;font-size:13.5px;
+  background:rgba(43,214,123,.10);border:1px solid rgba(43,214,123,.28);word-break:break-all}
+
+/* ---------------- flow steps ---------------- */
+.flow{display:none;margin-top:16px;gap:6px;grid-template-columns:repeat(4,1fr)}
+.st{font-size:10.5px;text-align:center;padding:9px 4px;border-radius:10px;border:1px solid var(--line);
+  color:var(--dim);background:rgba(255,255,255,.02);line-height:1.35}
+.st.on{border-color:rgba(79,140,255,.55);background:rgba(79,140,255,.16);color:#cfe0ff}
+.st.done{border-color:rgba(43,214,123,.5);background:rgba(43,214,123,.14);color:#bff5d8}
+.st.err{border-color:rgba(255,93,93,.5);background:rgba(255,93,93,.13);color:#ffc9c9}
+
+.log{display:none;margin-top:14px;max-height:190px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:11.5px;line-height:1.65;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;color:#b9c6dc;white-space:pre-wrap;word-break:break-word}
+.log .ok{color:#6ff0a8}.log .err{color:#ff8b8b}.log .warn{color:#ffc46b}
+
+.result{display:none;margin-top:16px}
+.dl{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:16px;
+  padding:16px;border-radius:14px;color:#04130b;
+  background:linear-gradient(135deg,#38e389,#20b865);box-shadow:0 10px 26px rgba(43,214,123,.28)}
+.dl:active{transform:scale(.99)}
+.alt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.alt a,.alt button{flex:1;min-width:130px}
+
+button,a.btn{
+  font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;border-radius:12px;padding:12px 14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);text-decoration:none;
+  text-align:center;transition:.15s ease;display:inline-block
+}
+button:hover,a.btn:hover{background:rgba(255,255,255,.12)}
+button.primary{background:linear-gradient(135deg,#5b95ff,#3f7bf0);border-color:transparent;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btnrow>*{flex:1;min-width:130px}
+
+label{display:block;font-size:11.5px;color:var(--dim);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+input,select{width:100%;padding:12px 13px;border-radius:11px;font:inherit;font-size:14px;
+  background:rgba(0,0,0,.32);border:1px solid var(--line);color:var(--txt);outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.6;margin:0 0 10px}
+
+/* ---------------- list ---------------- */
+h2{font-size:14px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 .n{width:20px;height:20px;border-radius:6px;background:rgba(79,140,255,.2);color:#9dc0ff;
+  font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);text-decoration:none;color:var(--txt)}
+.item:hover{background:rgba(79,140,255,.10);border-color:rgba(79,140,255,.4)}
+.item .fi{font-size:20px}
+.item .meta{flex:1;min-width:0}
+.item .nm{font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sz{font-size:11px;color:var(--dim);margin-top:2px}
+.item .go{font-size:12px;color:var(--acc);font-weight:700}
+.empty{text-align:center;color:var(--dim);font-size:13px;padding:18px 6px;line-height:1.6}
+
+details summary{cursor:pointer;font-size:13px;color:var(--dim);font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:var(--acc)}
+details[open] summary::before{content:"▾ "}
+details .body{margin-top:14px}
+
+.warn{font-size:12px;line-height:1.75;color:#c3cde0;background:rgba(255,180,58,.07);
+  border:1px solid rgba(255,180,58,.25);border-radius:14px;padding:13px 15px;margin-bottom:14px}
+.warn b{color:#ffd08a}
+footer{text-align:center;font-size:11.5px;color:#5f6c85;line-height:1.8;margin-top:8px}
+footer a{color:#7aa7ff;text-decoration:none}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -110,107 +131,99 @@
   <header>
     <div class="logo">🔓</div>
     <h1>APK <span>FLAG_SECURE</span> Patcher</h1>
-    <p class="sub">APK upload karo → GitHub Actions patch karega → signed APK download karo<br>
-    <span style="opacity:.8">Screenshot / screen-recording block (FLAG_SECURE) hat jayega</span></p>
-    <div style="margin-top:12px">
-      <span class="badge" id="connBadge">Not connected</span>
-    </div>
+    <p class="sub">APK daalo → <code>apk/</code> folder me save → auto patch → signed APK download</p>
+    <div><span class="badge" id="connBadge">ready</span></div>
   </header>
 
-  <!-- STEP 1 (no token) -->
+  <!-- ================= MAIN: pick + auto flow ================= -->
   <div class="card">
-    <h2><span class="n">1</span> APK upload karo <span class="badge ok">Token nahi chahiye</span></h2>
-    <p class="hint">
-      Button dabao → GitHub ka upload page khulega → APK drag karke <b>Commit changes</b> dabao.
-      Workflow khud chal jayega aur patched APK <b>isi repo ke <code>patched/</code> folder</b> me save ho jayega.
-    </p>
-    <div class="btnrow" style="margin-top:6px">
-      <button id="ghUploadBtn">📤 GitHub par APK daalo</button>
-      <button class="ghost" id="ghPatchedBtn">📁 patched/ folder kholo</button>
-      <button class="ghost" id="ghActionsBtn">⚙️ Actions / logs</button>
+
+    <div id="drop" class="drop">
+      <span class="ico">📦</span>
+      <div class="big">APK yahan daalo</div>
+      <div class="small">tap karke file chuno · sirf .apk · 100MB+ bhi chalega</div>
     </div>
-    <div class="okbox" id="howbox" style="display:block;background:rgba(79,140,255,.1);border-color:rgba(79,140,255,.3);color:#b9cdf5">
-      <b>Steps:</b> 1) APK chuno → 2) <b>Commit changes</b> → 3) ~5 min wait → 4) neeche list me ⬇ Download.
-      Uploaded APK patch hone ke baad <code>input/</code> se auto delete ho jata hai, sirf patched APK rehta hai.
+    <input type="file" id="file" accept=".apk,application/vnd.android.package-archive" hidden>
+
+    <div class="fileinfo" id="fileInfo"></div>
+
+    <div class="flow" id="flowStatus">
+      <div class="st" data-k="upload">⬆️<br>Upload</div>
+      <div class="st" data-k="save">📁<br>apk/ me save</div>
+      <div class="st" data-k="patch">⚙️<br>Patch</div>
+      <div class="st" data-k="done">✅<br>Ready</div>
     </div>
+
+    <div class="log" id="log"></div>
+    <div class="result" id="result"></div>
   </div>
 
-  <!-- STEP 2 (optional token) -->
-  <div class="card" id="setupCard">
-    <h2><span class="n">2</span> Connect your GitHub repo <span class="badge off">optional</span></h2>
+  <!-- ================= TOKEN (sirf pehli baar) ================= -->
+  <div class="card" id="setupCard" style="display:none">
+    <h2><span class="n">→</span> Pehli baar: GitHub connect karo</h2>
     <p class="hint">
-      Ek baar token daalo, browser me save ho jayega. Token banane ka tarika niche diya hai.
+      Ek baar token daal do — browser me save ho jayega, phir APK daalte hi sab automatic chalega.
+      Bina token wala option neeche hai (GitHub par khud upload karna padega, 2 extra tap).
     </p>
 
     <label>GitHub Token (fine-grained PAT)</label>
     <input type="password" id="token" placeholder="github_pat_... ya ghp_..." autocomplete="off" spellcheck="false">
 
     <div class="row">
-      <div>
-        <label>Username / Owner</label>
-        <input type="text" id="owner" placeholder="omkar-bhalke" autocomplete="off" spellcheck="false">
-      </div>
-      <div>
-        <label>Repo name</label>
-        <input type="text" id="repo" placeholder="apk-fspatch" autocomplete="off" spellcheck="false">
-      </div>
+      <div><label>Owner</label><input type="text" id="owner" placeholder="omkar-bhalke" autocomplete="off" spellcheck="false"></div>
+      <div><label>Repo</label><input type="text" id="repo" placeholder="apk-fspatch" autocomplete="off" spellcheck="false"></div>
     </div>
 
     <div class="btnrow">
-      <button id="connectBtn">🔗 Connect &amp; Save</button>
-      <button class="ghost" id="newTokenBtn">Token kaise banau?</button>
+      <button class="primary" id="connectBtn">🔗 Connect &amp; start</button>
+      <button id="newTokenBtn">Token kaise banau?</button>
+    </div>
+
+    <div class="btnrow">
+      <a class="btn" id="noTokenBtn" href="https://github.com/omkar-bhalke/apk-fspatch/upload/main/input" target="_blank" rel="noopener">Bina token: GitHub par upload</a>
     </div>
 
     <div id="tokenHelp" style="display:none;margin-top:12px" class="warn">
-      <b>Token banane ke steps:</b><br>
-      1. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> kholo<br>
-      2. <b>Repository access</b> → “Only select repositories” → apna repo select karo<br>
-      3. <b>Permissions</b> → Repository permissions →<br>
-      &nbsp;&nbsp;&nbsp;• <b>Contents: Read and write</b> (file upload + patched APK save)<br>
-      &nbsp;&nbsp;&nbsp;• <b>Actions: Read and write</b> (workflow run karne ke liye)<br>
-      4. Expiration: 90 days → <b>Generate token</b> → copy karke upar paste karo
+      <b>Token steps:</b><br>
+      1. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#8fb4ff">github.com/settings/personal-access-tokens/new</a><br>
+      2. Repository access → <b>Only select repositories</b> → apk-fspatch<br>
+      3. Permissions → <b>Contents: Read and write</b> + <b>Actions: Read and write</b><br>
+      4. Generate → copy → upar paste karo
     </div>
   </div>
 
-  <!-- STEP 2 -->
+  <!-- ================= LIST ================= -->
   <div class="card">
-    <h2><span class="n">3</span> Ya yahan se upload karo</h2>
-    <p class="hint">Purana / original APK chuno. 100 MB tak chalega (bade file release se milega).</p>
-
-    <div id="drop">
-      <span class="ico">📦</span>
-      <b>APK yahan drop karo</b>
-      <small>ya tap karke file chuno (.apk)</small>
-    </div>
-    <input type="file" id="file" accept=".apk,application/vnd.android.package-archive" hidden>
-    <div id="fileInfo"></div>
-
-    <label>Patch mode</label>
-    <select id="mode">
-      <option value="both" selected>both — literal + inject (recommended)</option>
-      <option value="literal">literal — sirf constants / flag</option>
-      <option value="inject">inject — Activity onCreate / onResume hook</option>
-      <option value="check">check — dry run, sirf report (APK nahi banega)</option>
-    </select>
-
-    <div class="btnrow">
-      <button id="startBtn" disabled>🚀 Patch karo</button>
-      <button class="ghost" id="refreshBtn">🔄 List refresh</button>
-      <button class="ghost" id="actionsBtn">⚙️ Actions page</button>
-    </div>
-
-    <div id="log"></div>
-    <div class="okbox" id="okbox"></div>
-  </div>
-
-  <!-- STEP 3 -->
-  <div class="card">
-    <h2><span class="n">4</span> Patched APKs <span class="badge" id="count">0</span></h2>
-    <p class="hint" style="margin-bottom:0">Ye sab <code>patched/</code> folder me save hote hain — link kabhi bhi khulega.</p>
+    <h2><span class="n">📁</span> Patched APKs <span class="badge" id="count" style="margin:0">0</span></h2>
     <div class="list" id="list">
-      <div class="empty">Abhi koi patched APK nahi hai.<br>Upar se APK upload karke patch karo 👆</div>
+      <div class="empty">Abhi koi patched APK nahi hai.<br>Upar APK daalo 👆</div>
     </div>
   </div>
+
+  <!-- ================= ADVANCED ================= -->
+  <details class="card">
+    <summary>Advanced / options</summary>
+    <div class="body">
+      <label>Patch mode</label>
+      <select id="mode">
+        <option value="both" selected>both — literal + inject (recommended)</option>
+        <option value="literal">literal — sirf constants / flag</option>
+        <option value="inject">inject — Activity onCreate / onResume hook</option>
+        <option value="check">check — dry run, sirf report (APK nahi banega)</option>
+      </select>
+      <div class="btnrow">
+        <button id="refreshBtn">🔄 Refresh list</button>
+        <button id="actionsBtn">⚙️ Actions / logs</button>
+      </div>
+      <div class="btnrow">
+        <button id="patchedBtn">📂 patched/ folder (GitHub)</button>
+        <button id="apkFolderBtn">📦 apk/ folder (original)</button>
+      </div>
+      <div class="btnrow">
+        <button id="logoutBtn">🚪 Token hatao (disconnect)</button>
+      </div>
+    </div>
+  </details>
 
   <div class="warn">
     <b>Dhyan do:</b><br>
@@ -222,352 +235,451 @@
 
   <footer>
     GitHub Actions powered · apktool · zipalign · apksigner<br>
-    <a href="https://github.com/omkar-bhalke/apk-fspatch" target="_blank" rel="noopener">View source on GitHub</a>
+    <a href="https://github.com/omkar-bhalke/apk-fspatch" target="_blank" rel="noopener">source on GitHub</a>
   </footer>
 </div>
 
 <script>
 (function(){
-  "use strict";
+"use strict";
 
-  const API = "https://api.github.com";
-  const $ = (id) => document.getElementById(id);
-  const KEY = "fspatch.cfg.v1";
+const API = "https://api.github.com";
+const CFG = "fspatch.cfg.v2";
+const $  = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-  const state = { token:"", owner:"", repo:"apk-fspatch", file:null, busy:false };
+const state = {
+  token: "", owner: "omkar-bhalke", repo: "apk-fspatch",
+  file: null, busy: false, pending: false
+};
 
-  /* ---------------------------------------------------------------- utils */
-  const logBox = $("log");
-  function log(msg, cls){
-    logBox.style.display = "block";
-    const d = document.createElement("div");
-    if (cls) d.className = "lg-" + cls;
-    d.textContent = msg;
-    logBox.appendChild(d);
-    logBox.scrollTop = logBox.scrollHeight;
+/* ------------------------------------------------------------- helpers */
+let repoPath = () => state.owner + "/" + state.repo;
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtSize(b){
+  if (b === null || b === undefined) return "";
+  const u = ["B","KB","MB","GB"]; let i = 0, n = Number(b);
+  while (n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+  return (n >= 100 || i === 0 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i];
+}
+function safeName(n){
+  return String(n).replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "app.apk";
+}
+function tsName(){
+  const d = new Date(), p = x => String(x).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function timeAgo(iso){
+  const t = new Date(iso).getTime();
+  if (!t) return "";
+  const s = Math.max(1, (Date.now() - t) / 1000 | 0);
+  if (s < 60) return s + "s pehle";
+  if (s < 3600) return (s/60|0) + "m pehle";
+  if (s < 86400) return (s/3600|0) + "h pehle";
+  return (s/86400|0) + "d pehle";
+}
+
+/* --------------------------------------------------------------- log */
+function log(msg, cls){
+  const box = $("log");
+  box.style.display = "block";
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+function clearLog(){ $("log").innerHTML = ""; $("log").style.display = "none"; }
+
+/* -------------------------------------------------------------- steps */
+function resetSteps(){
+  $("flowStatus").style.display = "grid";
+  document.querySelectorAll(".st").forEach(e => e.className = "st");
+}
+function step(k, st){
+  const el = document.querySelector('.st[data-k="' + k + '"]');
+  if (!el) return;
+  el.className = "st" + (st ? " " + st : "");
+}
+
+/* ---------------------------------------------------------- github api */
+async function gh(path, opts){
+  opts = opts || {};
+  const headers = Object.assign({ "Accept": "application/vnd.github+json" }, opts.headers || {});
+  if (state.token) headers["Authorization"] = "Bearer " + state.token;
+  const res = await fetch(path.startsWith("http") ? path : API + path,
+                          Object.assign({}, opts, { headers }));
+  const txt = await res.text();
+  let data = null;
+  if (txt){ try { data = JSON.parse(txt); } catch(e){ data = txt; } }
+  if (!res.ok){
+    const msg = (data && data.message) ? data.message : ("HTTP " + res.status);
+    const err = new Error(msg); err.status = res.status; err.data = data;
+    throw err;
   }
-  function clearLog(){ logBox.innerHTML = ""; logBox.style.display = "none"; }
-  function okbox(msg){ const b=$("okbox"); if(!msg){b.style.display="none";return;} b.innerHTML=msg; b.style.display="block"; }
-  function fmtSize(b){
-    if (!b && b !== 0) return "";
-    const u = ["B","KB","MB","GB"]; let i = 0; let n = b;
-    while (n >= 1024 && i < u.length-1){ n /= 1024; i++; }
-    return n.toFixed(n >= 100 || i === 0 ? 0 : 1) + " " + u[i];
-  }
-  function tsName(){
-    const d = new Date(); const p = (x) => String(x).padStart(2,"0");
-    return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
-  }
-  function safeName(n){
-    return String(n).replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g,"").slice(0,80) || "app";
-  }
+  return data;
+}
 
-  function saveCfg(){
-    try { localStorage.setItem(KEY, JSON.stringify({token:state.token, owner:state.owner, repo:state.repo})); } catch(e){}
+/* ------------------------------------------------------------- config */
+function saveCfg(){
+  try { localStorage.setItem(CFG, JSON.stringify({
+    token: state.token, owner: state.owner, repo: state.repo
+  })); } catch(e){}
+}
+function loadCfg(){
+  try {
+    const c = JSON.parse(localStorage.getItem(CFG) || "{}");
+    state.token = c.token || "";
+    state.owner = c.owner || "omkar-bhalke";
+    state.repo  = c.repo  || "apk-fspatch";
+  } catch(e){}
+  $("token").value = state.token;
+  $("owner").value = state.owner;
+  $("repo").value  = state.repo;
+}
+function setConn(ok, text){
+  const b = $("connBadge");
+  b.textContent = text;
+  b.className = "badge " + (ok ? "ok" : "err");
+}
+
+/* -------------------------------------------------------- file picking */
+const drop = $("drop"), fileInput = $("file");
+
+drop.addEventListener("click", () => fileInput.click());
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.add("over");
+}));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.remove("over");
+}));
+drop.addEventListener("drop", e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) pick(f);
+});
+fileInput.addEventListener("change", e => {
+  if (e.target.files && e.target.files[0]) pick(e.target.files[0]);
+});
+
+function pick(f){
+  if (!/\.apk$/i.test(f.name)){ alert("Sirf .apk file chalti hai bhai"); return; }
+  state.file = f;
+  const info = $("fileInfo");
+  info.style.display = "block";
+  info.innerHTML = "✅ <b>" + esc(f.name) + "</b> · " + fmtSize(f.size);
+  $("result").style.display = "none";
+  clearLog();
+
+  if (!state.token){ openSetup(); return; }
+  start();
+}
+
+function openSetup(){
+  $("setupCard").style.display = "block";
+  $("setupCard").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("token").focus();
+}
+
+/* --------------------------------------------------------------- toast */
+function showResult(html){ const r = $("result"); r.innerHTML = html; r.style.display = "block"; r.scrollIntoView({behavior:"smooth", block:"center"}); }
+
+/* ----------------------------------------------------------- connect */
+async function connect(){
+  const t = $("token").value.trim();
+  const o = $("owner").value.trim() || "omkar-bhalke";
+  const r = $("repo").value.trim() || "apk-fspatch";
+  if (!t){ alert("Pehle token paste karo bhai"); return; }
+
+  state.token = t; state.owner = o; state.repo = r;
+  $("connectBtn").disabled = true;
+  $("connectBtn").innerHTML = '<span class="spin"></span>checking...';
+  try {
+    const me = await gh("/user");
+    if (!o) { state.owner = me.login; $("owner").value = me.login; }
+    await gh("/repos/" + repoPath());
+    saveCfg();
+    setConn(true, "connected · " + repoPath());
+    $("setupCard").style.display = "none";
+    if (state.file) start();
+  } catch(e){
+    setConn(false, "token / repo fail");
+    alert("Connect fail: " + e.message +
+          "\n\nToken me 'Contents: Read and write' + 'Actions: Read and write' hona chahiye.");
+  } finally {
+    $("connectBtn").disabled = false;
+    $("connectBtn").textContent = "🔗 Connect & start";
   }
-  function loadCfg(){
-    try {
-      const c = JSON.parse(localStorage.getItem(KEY) || "{}");
-      state.token = c.token || ""; state.owner = c.owner || ""; state.repo = c.repo || "apk-fspatch";
-    } catch(e){}
-    $("token").value = state.token;
-    $("owner").value = state.owner;
-    $("repo").value = state.repo;
-  }
+}
 
-  function setConn(ok, text){
-    const b = $("connBadge");
-    b.textContent = text;
-    b.className = "badge " + (ok ? "ok" : "off");
-  }
-
-  /* ------------------------------------------------------------ gh fetch */
-  async function gh(path, opts){
-    opts = opts || {};
-    const headers = Object.assign({
-      "Authorization": "Bearer " + state.token,
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28"
-    }, opts.headers || {});
-    const res = await fetch(path.startsWith("http") ? path : API + path, Object.assign({}, opts, {headers}));
-    let data = null;
-    const txt = await res.text();
-    if (txt) { try { data = JSON.parse(txt); } catch(e){ data = txt; } }
-    if (!res.ok){
-      const msg = (data && data.message) ? data.message : ("HTTP " + res.status);
-      const err = new Error(msg); err.status = res.status; err.data = data; throw err;
-    }
-    return data;
-  }
-
-  /* ------------------------------------------------------------- connect */
-  async function connect(){
-    const t = $("token").value.trim();
-    const o = $("owner").value.trim();
-    const r = $("repo").value.trim() || "apk-fspatch";
-    if (!t) { alert("Pehle token daalo bhai 🙂"); return; }
-
-    state.token = t; state.repo = r;
-    $("connectBtn").disabled = true;
-    $("connectBtn").innerHTML = '<span class="spin"></span>Checking...';
-    try {
-      const me = await gh("/user");
-      state.owner = o || me.login;
-      $("owner").value = state.owner;
-      saveCfg();
-
-      // repo exists?
-      let repoOk = true;
-      try { await gh("/repos/" + state.owner + "/" + state.repo); }
-      catch(e){ repoOk = false; }
-
-      setConn(true, "Connected · " + state.owner + "/" + state.repo + (repoOk ? "" : " (repo nahi mila)"));
-      $("startBtn").disabled = !state.file;
-      await loadPatched();
-    } catch(e){
-      setConn(false, "Token galat / expired");
-      alert("Token check fail: " + e.message + "\n\nNaya token banao (Contents + Actions: Read and write).");
-    } finally {
-      $("connectBtn").disabled = false;
-      $("connectBtn").textContent = "🔗 Connect & Save";
-    }
-  }
-
-  /* --------------------------------------------------------- file select */
-  const drop = $("drop"), fileInput = $("file");
-  drop.addEventListener("click", () => fileInput.click());
-  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
-  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", e => {
-    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) pick(f);
+/* ------------------------------------------------------------- upload */
+function toB64(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1] || "");
+    r.onerror = () => rej(new Error("file read fail"));
+    r.readAsDataURL(file);
   });
-  fileInput.addEventListener("change", e => { if (e.target.files[0]) pick(e.target.files[0]); });
+}
 
-  function pick(f){
-    if (!/\.apk$/i.test(f.name)) { alert("Sirf .apk file chalti hai bhai"); return; }
-    state.file = f;
-    const info = $("fileInfo");
-    info.style.display = "block";
-    info.innerHTML = "✅ <b>" + f.name.replace(/[<>&]/g,"") + "</b> · " + fmtSize(f.size);
-    $("startBtn").disabled = !state.token;
-  }
+async function uploadInbox(f){
+  const name = safeName(f.name);
 
-  /* -------------------------------------------------------------- upload */
-  async function uploadToInbox(f){
-    // 1) release asset (fast, no 100MB limit)
-    log("Inbox release bana raha hoon...", "i");
-    let rel = null;
-    try {
-      rel = await gh("/repos/" + state.owner + "/" + state.repo + "/releases", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-          tag_name: "inbox-" + Date.now(),
-          name: "inbox-" + tsName(),
-          body: "APK inbox upload (auto). Ye release patch hone ke baad delete ho jayegi.",
-          prerelease: true
-        })
-      });
-    } catch(e){
-      if (e.status === 404) throw new Error("Repo nahi mila — pehle workflow file push karo (README dekho).");
-      if (e.status === 403) throw new Error("Token me 'Contents: Read and write' permission nahi hai.");
-      throw e;
-    }
-
-    log("APK upload ho raha hai (" + fmtSize(f.size) + ")... ruk jao, bada file hai to time lagega ⏳", "i");
-    const url = "https://uploads.github.com/repos/" + state.owner + "/" + state.repo +
-                "/releases/" + rel.id + "/assets?name=" + encodeURIComponent(safeName(f.name) + ".apk");
-
-    const fd = new FormData();
-    fd.append("file", f, safeName(f.name) + ".apk");
-
-    let asset = null;
-    try {
-      // Browser upload (CORS). Content-Type manually nahi dena - browser boundary set karega.
-      asset = await gh(url, { method: "POST", body: f, headers: {"Content-Type": "application/vnd.android.package-archive"} });
-    } catch(e){
-      log("Direct upload block hua (" + (e.message||"network") + ") — alternate tarika try kar raha hoon...", "w");
-      // fallback: contents API (base64) — ~40MB tak practical
-      if (f.size > 45 * 1024 * 1024) {
-        throw new Error("Fallback upload bade file ke liye nahi chalega. GitHub par manually: repo → Releases → Draft → asset upload karo.");
-      }
-      const b64 = await toB64(f);
-      const path = "input/" + safeName(f.name) + "-" + Date.now() + ".apk";
-      await gh("/repos/" + state.owner + "/" + state.repo + "/contents/" + path, {
-        method: "PUT",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ message: "upload: " + f.name, content: b64, branch: "main" })
-      });
-      log("APK input/ folder me commit ho gaya ✅ (workflow auto chalu)", "ok");
-      return { mode: "push", releaseId: rel.id, path: path };
-    }
-
-    log("Upload done ✅ asset #" + asset.id, "ok");
-    return { mode: "asset", releaseId: rel.id, assetId: asset.id,
-             apiUrl: "https://api.github.com/repos/" + state.owner + "/" + state.repo + "/releases/assets/" + asset.id };
-  }
-
-  function toB64(file){
-    return new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result).split(",")[1] || "");
-      r.onerror = () => rej(new Error("File read fail"));
-      r.readAsDataURL(file);
-    });
-  }
-
-  /* ----------------------------------------------------------- dispatch */
-  async function dispatch(url, apkName, mode){
-    log("Workflow trigger kar raha hoon...", "i");
-    const t0 = Date.now();
-    await gh("/repos/" + state.owner + "/" + state.repo + "/actions/workflows/patch-apk.yml/dispatches", {
+  let rel;
+  try {
+    rel = await gh("/repos/" + repoPath() + "/releases", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ ref: "main", inputs: { apk_url: url, apk_name: apkName, mode: mode, run_label: "web-" + tsName() } })
+      body: JSON.stringify({
+        tag_name: "inbox-" + Date.now(),
+        name: "inbox-" + tsName(),
+        body: "auto inbox upload (patch ke baad delete)",
+        prerelease: true
+      })
     });
-    log("Workflow start ho gaya ✅ Ab build chal raha hai (3-8 min lagte hain)", "ok");
-    return pollRun(t0);
+  } catch(e){
+    if (e.status === 404) throw new Error("Repo nahi mila: " + repoPath());
+    if (e.status === 401 || e.status === 403) throw new Error("Token me Contents: Read/write permission nahi hai");
+    throw e;
   }
 
-  async function pollRun(t0){
-    const start = t0 - 15000;
-    for (let i = 0; i < 180; i++){
-      await sleep(6000);
-      let runs = [];
-      try {
-        const d = await gh("/repos/" + state.owner + "/" + state.repo + "/actions/runs?per_page=10");
-        runs = d.workflow_runs || [];
-      } catch(e){ continue; }
-      const run = runs.find(r => new Date(r.created_at).getTime() >= start);
-      if (!run) { log("...workflow queue me hai, wait kar raha hoon (" + (i+1) + ")", "i"); continue; }
+  const url = "https://uploads.github.com/repos/" + repoPath() +
+              "/releases/" + rel.id + "/assets?name=" + encodeURIComponent(name);
 
-      if (run.status !== "completed"){
-        log("Build " + run.status + "... (" + ((Date.now()-t0)/1000|0) + "s)  run #" + run.run_number, "i");
-        continue;
-      }
-      if (run.conclusion === "success"){
-        log("✅ Build complete! run #" + run.run_number, "ok");
-        return run;
-      }
-      log("❌ Build " + run.conclusion + " — Actions page check karo: " + run.html_url, "e");
+  try {
+    const asset = await gh(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/vnd.android.package-archive"},
+      body: f
+    });
+    return {
+      kind: "asset", name: name,
+      apiUrl: "https://api.github.com/repos/" + repoPath() + "/releases/assets/" + asset.id
+    };
+  } catch(e){
+    if (f.size > 45 * 1024 * 1024)
+      throw new Error("Direct upload fail (" + e.message + ") — file bade hai, GitHub par manually upload karo");
+    const b64 = await toB64(f);
+    const path = "input/" + name.replace(/\.apk$/i, "") + "-" + Date.now() + ".apk";
+    await gh("/repos/" + repoPath() + "/contents/" + path, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ message: "upload: " + name, content: b64, branch: "main" })
+    });
+    return { kind: "push", name: name };
+  }
+}
+
+/* ----------------------------------------------------------- workflow */
+async function dispatch(apiUrl, name, mode){
+  const t0 = Date.now();
+  await gh("/repos/" + repoPath() + "/actions/workflows/patch-apk.yml/dispatches", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      ref: "main",
+      inputs: { apk_url: apiUrl, apk_name: name, mode: mode, run_label: "web-" + tsName() }
+    })
+  });
+  return poll(t0);
+}
+
+async function poll(t0){
+  const start = t0 - 20000;
+  let last = "";
+  for (let i = 0; i < 150; i++){
+    await sleep(6000);
+    let runs = [];
+    try {
+      const d = await gh("/repos/" + repoPath() + "/actions/runs?per_page=10");
+      runs = d.workflow_runs || [];
+    } catch(e){ continue; }
+
+    const run = runs.find(r => new Date(r.created_at).getTime() >= start);
+    if (!run){ log("...queue me hai, wait (" + (i+1) + ")", null); continue; }
+
+    const secs = ((Date.now() - t0) / 1000 | 0);
+    if (run.status !== "completed"){
+      const line = run.status + " · " + secs + "s · run #" + run.run_number;
+      if (line !== last){ log(line); last = line; }
+      continue;
+    }
+    if (run.conclusion === "success"){
+      log("✅ workflow done · run #" + run.run_number, "ok");
       return run;
     }
-    log("⏳ Time out — build abhi bhi chal raha hoga. Actions page dekho.", "w");
-    return null;
+    log("❌ build " + run.conclusion + " · " + run.html_url, "err");
+    return run;
   }
-  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  log("⏳ time out — Actions page dekho", "warn");
+  return null;
+}
 
-  /* -------------------------------------------------------------- start */
-  async function start(){
-    if (state.busy) return;
-    if (!state.token) { alert("Pehle step 1 me token daal ke Connect karo"); return; }
-    if (!state.file) { alert("Pehle APK chuno"); return; }
+/* -------------------------------------------------------------- start */
+async function start(){
+  if (state.busy || !state.file) return;
+  if (!state.token){ openSetup(); return; }
 
-    state.busy = true;
-    $("startBtn").disabled = true;
-    $("startBtn").innerHTML = '<span class="spin"></span>Working...';
-    clearLog(); okbox("");
-    const mode = $("mode").value;
-    const name = safeName(state.file.name);
+  state.busy = true;
+  const f = state.file;
+  const mode = $("mode").value;
+  const name = safeName(f.name);
 
-    try {
-      const up = await uploadToInbox(state.file);
+  clearLog(); $("result").style.display = "none"; resetSteps();
+  step("upload", "on");
+  log("→ " + name + " (" + fmtSize(f.size) + ")");
 
-      let run = null;
-      if (up.mode === "asset"){
-        run = await dispatch(up.apiUrl, name, mode);
+  try {
+    log("GitHub par upload ho raha hai... (bada file = thoda time)");
+    const up = await uploadInbox(f);
+    step("upload", "done");
+    step("save", "on");
+    log(up.kind === "asset" ? "upload done ✅" : "input/ folder me commit ho gaya ✅", "ok");
+
+    let run;
+    if (up.kind === "asset"){
+      log("patch shuru kar raha hoon (apk/ folder me save hoga)...");
+      run = await dispatch(up.apiUrl, name, mode);
+    } else {
+      log("push se workflow chalega — 12s wait...");
+      step("patch", "on");
+      await sleep(12000);
+      run = await poll(Date.now() - 12000);
+    }
+
+    if (run && run.conclusion === "success"){
+      step("save", "done");
+      step("patch", "done");
+      step("done", "on");
+
+      const items = await loadPatched();
+      const item = items[0];
+
+      if (!item){
+        step("done", "err");
+        showResult('<p class="hint" style="margin:0">Build finish hua par list me kuch nahi mila. ' +
+                   '<a href="' + run.html_url + '" target="_blank" rel="noopener" style="color:#8fb4ff">log dekho</a></p>');
       } else {
-        log("Push trigger se workflow chalega — 10 sec wait...", "i");
-        await sleep(10000);
-        run = await pollRun(Date.now() - 10000);
+        const href = "patched/" + encodeURIComponent(item.file);
+        log("Pages update ho raha hai, link check kar raha hoon...");
+        const live = await waitFor(href);
+        step("done", "done");
+        showResult(
+          '<a class="dl" href="' + href + '" download>⬇️ ' + esc(item.name) + ' download karo</a>' +
+          '<div class="alt">' +
+            (item.src ? '<a class="btn" href="apk/' + encodeURIComponent(item.src) + '" target="_blank" rel="noopener">📦 original APK</a>' : '') +
+            '<a class="btn" href="' + run.html_url + '" target="_blank" rel="noopener">⚙️ run log</a>' +
+          '</div>' +
+          (live ? '' : '<p class="hint" style="margin:10px 0 0">Link 1-2 min me live hoga (Pages update). Neeche list me bhi aa gaya hai.</p>')
+        );
       }
-
+    } else if (run && run.conclusion !== "success"){
+      step("done", "err");
+      showResult('<p class="hint" style="margin:0">Build fail hua 😕 <a href="' + run.html_url +
+                 '" target="_blank" rel="noopener" style="color:#8fb4ff">log yahan dekho</a><br>' +
+                 'Agar smali me FLAG_SECURE nahi mila (native / packed app), to LSPatch route use karo.</p>');
       await loadPatched();
-
-      if (run && run.conclusion === "success"){
-        okbox("🎉 Ho gaya! Neeche list me naya APK aa gaya — download karke install karo.<br>" +
-              "Ya seedha yahan se: <a href='#list'>Patched APKs 👇</a>");
-      } else if (run && run.conclusion !== "success"){
-        okbox("⚠️ Build fail hua. <a href='" + run.html_url + "' target='_blank' rel='noopener'>Log yahan dekho</a>");
-      } else {
-        okbox("⏳ Build chal raha hai. 2-3 min baad “List refresh” dabao.");
-      }
-    } catch(e){
-      log("❌ " + (e.message || e), "e");
-      okbox("⚠️ " + (e.message || "Kuch galat hua") );
-    } finally {
-      state.busy = false;
-      $("startBtn").disabled = !state.file;
-      $("startBtn").textContent = "🚀 Patch karo";
+    } else {
+      step("patch", "on");
+      showResult('<p class="hint" style="margin:0">⏳ Build chal raha hai. 2-3 min baad list refresh karo.</p>');
+      await loadPatched();
     }
+  } catch(e){
+    step("done", "err");
+    log("❌ " + (e.message || e), "err");
+    showResult('<p class="hint" style="margin:0">⚠️ ' + esc(e.message || "kuch galat hua") + '</p>');
+  } finally {
+    state.busy = false;
   }
+}
 
-  /* --------------------------------------------------------------- list */
-  async function loadPatched(){
-    const box = $("list");
-    let items = [];
+async function waitFor(url){
+  for (let i = 0; i < 24; i++){
     try {
-      const res = await fetch("patched/manifest.json?t=" + Date.now(), { cache: "no-store" });
-      if (res.ok) items = await res.json();
-    } catch(e){ /* ignore */ }
-    if (!Array.isArray(items)) items = [];
+      const r = await fetch(url + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" });
+      if (r.ok) return true;
+    } catch(e){}
+    await sleep(5000);
+  }
+  return false;
+}
 
-    $("count").textContent = items.length;
-    if (!items.length){
-      box.innerHTML = '<div class="empty">Abhi koi patched APK nahi hai.<br>Upar se APK upload karke patch karo 👆</div>';
-      return;
+/* --------------------------------------------------------------- list */
+async function loadPatched(){
+  let items = [];
+  try {
+    const r = await fetch("patched/manifest.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) items = await r.json();
+  } catch(e){}
+  if (!Array.isArray(items)) items = [];
+
+  $("count").textContent = items.length;
+  const box = $("list");
+  if (!items.length){
+    box.innerHTML = '<div class="empty">Abhi koi patched APK nahi hai.<br>Upar APK daalo 👆</div>';
+    return items;
+  }
+
+  box.innerHTML = "";
+  items.forEach(it => {
+    const a = document.createElement("a");
+    a.className = "item";
+    a.href = it.file ? "patched/" + encodeURIComponent(it.file) : (it.url || "#");
+    a.setAttribute("download", "");
+    a.innerHTML =
+      '<span class="fi">📱</span>' +
+      '<span class="meta">' +
+        '<span class="nm">' + esc(it.name || it.file || "apk") + '</span>' +
+        '<span class="sz">' + fmtSize(it.size) + ' · ' + timeAgo(it.time) + (it.mode ? ' · ' + esc(it.mode) : '') + '</span>' +
+      '</span>' +
+      '<span class="go">⬇</span>';
+    box.appendChild(a);
+
+    if (it.src){
+      const s = document.createElement("a");
+      s.className = "item";
+      s.href = "apk/" + encodeURIComponent(it.src);
+      s.target = "_blank"; s.rel = "noopener";
+      s.style.padding = "7px 12px";
+      s.innerHTML = '<span class="fi" style="font-size:14px">📦</span>' +
+                    '<span class="meta"><span class="sz">original: ' + esc(it.src) + '</span></span>' +
+                    '<span class="go" style="font-size:11px">open</span>';
+      box.appendChild(s);
     }
-    box.innerHTML = "";
-    items.forEach(it => {
-      const a = document.createElement("a");
-      a.className = "item";
-      const href = it.file ? ("patched/" + encodeURIComponent(it.file)) : (it.url || "#");
-      a.href = href;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.innerHTML =
-        '<span class="apkico">📱</span>' +
-        '<span class="meta"><span class="nm"></span><span class="dt"></span></span>' +
-        '<a class="dl" href="' + href + '" target="_blank" rel="noopener">⬇ Download</a>';
-      a.querySelector(".nm").textContent = it.name || "patched.apk";
-      a.querySelector(".dt").textContent = [it.size ? fmtSize(it.size) : "", it.time ? new Date(it.time).toLocaleString() : "", it.mode || ""]
-        .filter(Boolean).join(" · ");
-      box.appendChild(a);
-    });
-  }
-
-  /* -------------------------------------------------------------- wire */
-  $("connectBtn").addEventListener("click", connect);
-  $("newTokenBtn").addEventListener("click", () => {
-    const h = $("tokenHelp");
-    h.style.display = h.style.display === "none" ? "block" : "none";
   });
-  $("startBtn").addEventListener("click", start);
-  $("refreshBtn").addEventListener("click", () => { log("List refresh...", "i"); loadPatched(); });
-  const repoUrl = () => {
-    const o = state.owner || $("owner").value.trim() || "omkar-bhalke";
-    const r = state.repo || "apk-fspatch";
-    return "https://github.com/" + o + "/" + r;
-  };
-  $("ghUploadBtn").addEventListener("click", () => window.open(repoUrl() + "/upload/main/input", "_blank", "noopener"));
-  $("ghPatchedBtn").addEventListener("click", () => window.open(repoUrl() + "/tree/main/patched", "_blank", "noopener"));
-  $("ghActionsBtn").addEventListener("click", () => window.open(repoUrl() + "/actions", "_blank", "noopener"));
+  return items;
+}
 
-  $("actionsBtn").addEventListener("click", () => {
-    const o = state.owner || $("owner").value.trim();
-    const r = state.repo || "apk-fspatch";
-    window.open("https://github.com/" + (o||"") + "/" + r + "/actions", "_blank", "noopener");
-  });
+/* ------------------------------------------------------------- wiring */
+$("connectBtn").addEventListener("click", connect);
+$("newTokenBtn").addEventListener("click", () => {
+  const h = $("tokenHelp");
+  h.style.display = h.style.display === "none" ? "block" : "none";
+});
+$("refreshBtn").addEventListener("click", () => loadPatched());
+$("actionsBtn").addEventListener("click", () => window.open("https://github.com/" + repoPath() + "/actions", "_blank"));
+$("patchedBtn").addEventListener("click", () => window.open("https://github.com/" + repoPath() + "/tree/main/patched", "_blank"));
+$("apkFolderBtn").addEventListener("click", () => window.open("https://github.com/" + repoPath() + "/tree/main/apk", "_blank"));
+$("noTokenBtn").addEventListener("click", () => {
+  $("noTokenBtn").href = "https://github.com/" + repoPath() + "/upload/main/input";
+});
+$("logoutBtn").addEventListener("click", () => {
+  state.token = ""; saveCfg();
+  $("token").value = "";
+  setConn(false, "disconnected");
+  $("setupCard").style.display = "block";
+});
 
-  loadCfg();
-  if (state.token){
-    setConn(true, "Saved · " + (state.owner || "?") + "/" + state.repo);
-    $("startBtn").disabled = true;
-    gh("/user").then(me => { state.owner = state.owner || me.login; $("owner").value = state.owner; })
-      .catch(() => setConn(false, "Token expired — dobara daalo"));
-  }
-  loadPatched();
+/* --------------------------------------------------------------- init */
+loadCfg();
+setConn(!!state.token, state.token ? "connected · " + state.owner + "/" + state.repo : "ready · token ek baar");
+loadPatched();
+
+// site khulte hi APK maango
+window.addEventListener("load", () => {
+  setTimeout(() => { try { fileInput.click(); } catch(e){} }, 500);
+});
+
 })();
 </script>
 </body>

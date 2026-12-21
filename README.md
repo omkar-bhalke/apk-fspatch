@@ -1,158 +1,69 @@
-# 🔓 APK FLAG_SECURE Patcher
+# APK FLAG_SECURE Patcher
 
-Kisi bhi APK ka **screenshot / screen-recording block** (`FLAG_SECURE`) hatao — **bina PC, bina root**.
-APK upload karo → GitHub Actions patch karega → **signed, install-ready APK** wapas milega.
+Site: **https://omkar-bhalke.github.io/apk-fspatch/**
 
-> **Live site:** https://omkar-bhalke.github.io/apk-fspatch/
-
----
-
-## 🚀 Kaise kaam karta hai
-
-```
-Browser (index.html)                GitHub Actions                 Download
-─────────────────────            ──────────────────────        ──────────────
-APK upload  ──────────────►  Inbox release asset
-                                    │
-                             workflow trigger
-                                    │
-                          apktool d → smali patch
-                                    │
-                          apktool b → zipalign
-                                    │
-                          apksigner (v1+v2+v3)
-                                    │
-                     patched/ folder me commit  ──────────►  Pages se direct
-                     Release bhi ban jati hai                download link
-```
-
-Sab kuch **GitHub par hi** chalta hai — tumhara phone sirf upload aur download karta hai.
-Koi server, koi PC, koi root nahi.
+APK daalo → `apk/` folder me save → GitHub Actions patch karta hai → signed APK `patched/` me download.
 
 ---
 
-## 📁 Folder structure
+## Kaise chalta hai (user ke liye)
 
-```
-apk-fspatch/
-├── index.html                  ← GitHub Pages UI (upload + list)
-├── fspatch.sh                  ← asli patcher (apktool + python + apksigner)
-├── keystore/fspatch.keystore   ← signing key (password: android (alias: fspatch))
-├── input/                      ← upload ka temporary inbox (auto clean)
-├── patched/                    ← ✅ SAARE PATCHED APK YAHAN SAVE HOTE HAIN
-│   └── manifest.json           ← list (site isi ko padhta hai)
-├── out/                        ← build ke waqt ka temp folder
-└── .github/workflows/
-    └── patch-apk.yml           ← GitHub Actions workflow
-```
+1. Site kholo — khulte hi APK maangta hai (ya drop zone par tap karo).
+2. APK chuno. Bas. Baaki sab automatic:
+   - APK GitHub par upload hota hai
+   - workflow use **`apk/`** folder me save karta hai
+   - `fspatch.sh` usi APK par chalta hai (FLAG_SECURE patch)
+   - naya signed APK **`patched/`** folder + Release me aa jata hai
+   - site par download button aa jata hai
+3. APK download karke install karo (signature badla hai → pehle purana app uninstall karo).
 
-**Har naya patched APK** `patched/` me aata hai naam se:
-```
-<original-name>-<YYYYMMDD-HHMMSS>.apk
-```
-Purane APK delete nahi hote — sab **accumulate** hote hain, `manifest.json` me list badhti rehti hai (max 100 entries).
+### Pehli baar: token (sirf ek baar)
+
+Site ko tumhare repo me likhne ke liye ek token chahiye (browser me save ho jata hai):
+
+1. https://github.com/settings/personal-access-tokens/new
+2. Repository access → **Only select repositories** → `apk-fspatch`
+3. Permissions → **Contents: Read and write** + **Actions: Read and write**
+4. Generate → copy → site par paste → Connect
+
+Token hataana ho to site ke Advanced me "Token hatao" ya GitHub → Settings → Developer settings → revoke.
+
+### Bina token (manual, 2 extra tap)
+
+Site par "Bina token: GitHub par upload" → APK `input/` folder me daal ke Commit changes.
+Workflow khud chalu ho jayega, APK `apk/` me chala jayega aur patched APK `patched/` me aayega.
 
 ---
 
-## ⚙️ Setup (ek baar)
+## Folders
 
-### 1. Pages on karo
+| Folder | Kya hai |
+|---|---|
+| `apk/` | Tumhare original uploaded APKs (archive) |
+| `patched/` | Patched + signed APKs + `manifest.json` (site isi se list banati hai) |
+| `input/` | Sirf manual/token-free upload ka inbox — workflow ise `apk/` me move kar deta hai |
+| `keystore/` | Signing key (patch ke baad APK isi se sign hota hai) |
+| `out/` | Build ke beech ka temp (git me nahi jata) |
 
-Repo → **Settings → Pages** → Source: `Deploy from a branch` → Branch: **main** / **/(root)** → **Save**
+## Patch modes
 
-Ya ek command se:
+- `both` (default) — literal constants + inject hook
+- `literal` — sirf constants / flag
+- `inject` — Activity onCreate/onResume hook
+- `check` — dry run, sirf report (koi APK generate nahi)
+
+## Limits / dhyan
+
+- Rebuild ke baad **signature badal jata hai** → pehle purana app uninstall (ya MT Manager "Replace"). Data bachana ho to **LSPatch** route.
+- **Packed APKs** (360 jiagu / libshell / DexHelper) me smali patch kaam nahi karta — workflow warning dega.
+- 95MB se bada APK git me save nahi hota (GitHub limit) — wo Release me rehta hai, patch phir bhi hota hai.
+- Sirf apne app ya jispar permission ho usi par use karo.
+
+## Local test
 
 ```bash
-bash setup-pages.sh <GITHUB_TOKEN>
+bash fspatch.sh app.apk          # both
+bash fspatch.sh app.apk check    # dry run
 ```
 
-1–2 minute me site live: `https://<username>.github.io/apk-fspatch/`
-
-### 2. Token banao (site ke liye)
-
-[github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new)
-
-| Setting | Value |
-|---|---|
-| Repository access | Only select repositories → `apk-fspatch` |
-| **Contents** | **Read and write** (APK upload + patched save) |
-| **Actions** | **Read and write** (workflow run) |
-| Expiration | 90 days |
-
-Token site ke Step 1 me paste karo → **Connect & Save**.
-Browser ke `localStorage` me rehta hai, kisi server par nahi jata.
-
-> ⚠️ Token = password. Kisi ko na do. Kaam khatam → revoke kar do.
-
----
-
-## 📱 Use kaise kare (token ki zaroorat nahi)
-
-1. Site kholo → **📤 GitHub par APK daalo** button
-2. APK drag karo → **Commit changes**
-3. ~5 min wait (Actions tab me live dikhega)
-4. Site par **Patched APKs** list → **⬇ Download**
-
-Patched APK seedha **isi repo** ke `patched/` folder me save hota hai:
-```
-https://omkar-bhalke.github.io/apk-fspatch/patched/<name>-<timestamp>.apk
-```
-
-### Mode kaise chuno
-
-Actions tab → *APK FLAG_SECURE Patcher* → **Run workflow**:
-
-| Mode | Kya karta hai |
-|---|---|
-| `both` | literal + inject — **recommended** |
-| `literal` | sirf constants / FLAG_SECURE value badalta hai |
-| `inject` | Activity `onCreate`/`onResume` me hook |
-| `check` | dry run — sirf report, APK nahi banta |
-
-### Manual (UI ke bina)
-
-```bash
-# Actions tab → "APK FLAG_SECURE Patcher" → Run workflow
-#   apk_url = koi bhi direct APK link
-#   mode    = both
-```
-
-Ya APK ko `input/` folder me commit karo — push trigger khud chalu ho jayega.
-
----
-
-## ⚠️ Zaroori baatein
-
-- **Signature badal jata hai** → pehle purana app uninstall karo, ya MT Manager se **Replace** karo.
-- **Data bachana hai?** → LSPatch + FLAG_SECURE remover module use karo (original signature rehta hai).
-- **Packed APKs** (360 jiagu / libshell / DexHelper / libmobisec) → smali patch kaam nahi karega, script warning de dega.
-- **95 MB se bada APK** → git folder me nahi jayega, sirf **Releases** me milega (link list me aa jayega).
-- Sirf **apne app** ya jispar tumhe permission ho usi par use karo.
-
----
-
-## 🔧 Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `Token check fail` | Naya token — **Contents: Read and write** + **Actions: Read and write** |
-| `input/ me koi .apk nahi mila` | APK upload hua hi nahi, dobara try karo |
-| Build fail — `apktool b` error | APK packed/obfuscated hai — LSPatch route lo |
-| `FLAG_SECURE nahi mila` | App native code (NDK) se flag set karti hai — smali me nahi milega |
-| List khali hai | Pages on nahi hai — Settings → Pages dekho |
-| `App not installed` | Purana app uninstall karo (signature mismatch) |
-
----
-
-## 🧪 Local test (Termux)
-
-```bash
-pkg install -y apktool openjdk-17 python apksigner zipalign
-bash fspatch.sh app.apk both
-```
-
----
-
-## 📄 License
-
-MIT — apne risk par use karo.
+Needs: java 17, apktool, apksigner, zipalign, python3.
