@@ -81,9 +81,9 @@ jobs:
             exit 1
           fi
           mkdir -p out
-          fail=0
           for f in "${files[@]}"; do
             echo "==================== $f ===================="
+            fail=0
             bash fspatch.sh "$f" "$MODE" || fail=$?
             if [ "$fail" = "2" ]; then
               echo "::warning::$f me FLAG_SECURE smali me nahi mila (native/packed ho sakta hai)"
@@ -97,12 +97,17 @@ jobs:
           mv -f patched-*.apk out/ 2>/dev/null || true
           echo "---- RESULT ----"
           ls -lh out/ || true
+          if [ "$MODE" = "check" ]; then
+            echo "CHECK mode - report upar dekho, koi APK generate nahi hoga."
+            exit 0
+          fi
           if [ -z "$(ls -A out 2>/dev/null)" ]; then
             echo "::error::Koi patched APK generate nahi hua"
             exit 1
           fi
 
       - name: Upload artifact
+        if: hashFiles('out/*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: patched-apk-${{ github.run_number }}
@@ -110,6 +115,7 @@ jobs:
           if-no-files-found: error
 
       - name: Create Release (direct download link)
+        if: hashFiles('out/*.apk') != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: patched-${{ github.run_number }}
